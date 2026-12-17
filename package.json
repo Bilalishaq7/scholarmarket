@@ -94,7 +94,7 @@
     "mongodb-memory-server": "^9.4.1",
     "msw": "^2.1.5",
     "playwright": "^1.45.0",
-    "storybook": "^10.0.0",
+    "storybook": "^11.0.5",
     "tailwindcss": "^4.2.3",
     "typescript": "^6.0.3",
     "vitest": "^4.1.8"
