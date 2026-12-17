@@ -527,25 +527,6 @@ impl<'a> SacToken<'a> {
     }
 }
 
-// ============== Price Oracle Stub ==============
-
-/// Stub for a future price-oracle integration (e.g. Reflector Oracle / SEP-40).
-pub struct PriceOracle<'a> {
-    env: &'a Env,
-    address: &'a Address,
-}
-
-impl<'a> PriceOracle<'a> {
-    pub fn new(env: &'a Env, address: &'a Address) -> Self {
-        PriceOracle { env, address }
-    }
-
-    pub fn last_price(&self, _base: &Address, _quote: &Address) -> Option<(i128, u32)> {
-        let _ = (self.env, self.address);
-        None
-    }
-}
-
 // ============== Registry Cross-Contract Interface ==============
 
 /// Interface for calling MaterialRegistry contract
