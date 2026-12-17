@@ -91,7 +91,7 @@
     "hardhat": "^2.26.3",
     "jest-axe": "^10.0.0",
     "jsdom": "^29.0.2",
-    "mongodb-memory-server": "^9.4.1",
+    "mongodb-memory-server": "^12.0.0",
     "msw": "^2.1.5",
     "playwright": "^1.45.0",
     "storybook": "^10.0.0",
