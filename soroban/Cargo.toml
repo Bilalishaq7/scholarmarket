@@ -9,7 +9,7 @@ publish = false
 version = "0.1.0"
 
 [workspace.dependencies]
-soroban-sdk = "25.3.1"
+soroban-sdk = "30.0.0"
 
 [profile.release]
 opt-level = "z"
