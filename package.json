@@ -71,7 +71,7 @@
     "swagger-ui-react": "^5.32.6"
   },
   "devDependencies": {
-    "@nomicfoundation/hardhat-ethers": "^3.1.2",
+    "@nomicfoundation/hardhat-ethers": "^3.1.4",
     "@playwright/test": "^1.45.0",
     "@tailwindcss/postcss": "^4.2.3",
     "@testing-library/dom": "^10.4.1",
