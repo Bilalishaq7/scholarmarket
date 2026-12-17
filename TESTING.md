@@ -129,6 +129,26 @@ npm run test:contracts
 npm run test:backend
 ```
 
+#### Property-based sanitiser tests
+
+`tests/backend/validation.property.test.mjs` uses [fast-check](https://fast-check.dev/)
+to generate random inputs for `sanitizeString` (both `validation.js` and `auth.js`),
+`normalizeStringList` and `sanitizeObject`. It runs as part of `npm run test:backend`.
+
+Each run uses a random seed. When a property fails, the seed and shrink path are
+printed; replay the exact case with:
+
+```bash
+FC_SEED=<seed> node --test tests/backend/validation.property.test.mjs
+# Optional: more cases per property
+FC_NUM_RUNS=5000 node --test tests/backend/validation.property.test.mjs
+```
+
+Tests marked `todo` describe properties the sanitisers do not meet yet (for example,
+MongoDB operator keys such as `$where` getting through `sanitizeObject`). They run and
+print their counterexamples, but do not fail the suite. Remove the `todo` option once
+the sanitiser is fixed so the property guards against regressions.
+
 ## Test Types
 
 ### 1. MongoDB Integration Tests (`test/integration/mongodb.integration.test.js`)

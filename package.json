@@ -87,6 +87,7 @@
     "eslint": "^9.39.4",
     "eslint-config-next": "^16.2.4",
     "ethers": "^6.15.0",
+    "fast-check": "^4.11.1",
     "hardhat": "^2.26.3",
     "jest-axe": "^10.0.0",
     "jsdom": "^29.0.2",
