@@ -90,7 +90,7 @@
     "fast-check": "^4.11.1",
     "hardhat": "^2.26.3",
     "jest-axe": "^10.0.0",
-    "jsdom": "^29.0.2",
+    "jsdom": "^31.3.0",
     "mongodb-memory-server": "^9.4.1",
     "msw": "^2.1.5",
     "playwright": "^1.45.0",
