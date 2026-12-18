@@ -9,8 +9,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it, beforeEach } from "node:test";
-import { registerHooks } from "node:module";
+import { describe, it, beforeEach, vi } from "vitest";
 import crypto from "node:crypto";
 
 // ── Lightweight ObjectId mock (no real mongodb package required) ──────────────
@@ -161,40 +160,15 @@ const mockDb = {
 globalThis.__PUBLICATION_SAGA_TEST_DB__ = mockDb;
 
 // Intercept "@/lib/mongodb" and "mongodb" so publicationSaga.js runs purely in-memory
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === "@/lib/mongodb") {
-      return {
-        shortCircuit: true,
-        url: "virtual:mock-mongodb-client",
-      };
-    }
-    if (specifier === "mongodb") {
-      return {
-        shortCircuit: true,
-        url: "virtual:mock-mongodb-pkg",
-      };
-    }
-    return nextResolve(specifier, context);
+vi.mock("@/lib/mongodb", () => ({
+  getDb: async () => globalThis.__PUBLICATION_SAGA_TEST_DB__,
+}));
+
+vi.mock("mongodb", () => ({
+  get ObjectId() {
+    return globalThis.__PUBLICATION_SAGA_TEST_OBJECT_ID__;
   },
-  load(url, context, nextLoad) {
-    if (url === "virtual:mock-mongodb-client") {
-      return {
-        shortCircuit: true,
-        format: "module",
-        source: `export async function getDb() { return globalThis.__PUBLICATION_SAGA_TEST_DB__; }`,
-      };
-    }
-    if (url === "virtual:mock-mongodb-pkg") {
-      return {
-        shortCircuit: true,
-        format: "module",
-        source: `export const ObjectId = globalThis.__PUBLICATION_SAGA_TEST_OBJECT_ID__;`,
-      };
-    }
-    return nextLoad(url, context);
-  },
-});
+}));
 
 const {
   PUBLICATION_STATES,

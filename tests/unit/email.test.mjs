@@ -9,8 +9,7 @@
  */
 
 import assert from "node:assert/strict";
-import { describe, it, beforeEach, afterEach } from "node:test";
-import { registerHooks } from "node:module";
+import { describe, it, beforeEach, afterEach, vi } from "vitest";
 
 // ── Mock Nodemailer jsonTransport ─────────────────────────────────────────────
 
@@ -51,34 +50,13 @@ globalThis.__EMAIL_TEST_DB__ = {
   },
 };
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === "nodemailer") {
-      return { shortCircuit: true, url: "virtual:mock-nodemailer" };
-    }
-    if (specifier === "@/lib/mongodb") {
-      return { shortCircuit: true, url: "virtual:mock-email-mongodb" };
-    }
-    return nextResolve(specifier, context);
-  },
-  load(url, context, nextLoad) {
-    if (url === "virtual:mock-nodemailer") {
-      return {
-        shortCircuit: true,
-        format: "module",
-        source: `export default globalThis.__EMAIL_TEST_NODEMAILER__;`,
-      };
-    }
-    if (url === "virtual:mock-email-mongodb") {
-      return {
-        shortCircuit: true,
-        format: "module",
-        source: `export async function getDb() { return globalThis.__EMAIL_TEST_DB__; }`,
-      };
-    }
-    return nextLoad(url, context);
-  },
-});
+vi.mock("nodemailer", () => ({
+  default: globalThis.__EMAIL_TEST_NODEMAILER__,
+}));
+
+vi.mock("@/lib/mongodb", () => ({
+  getDb: async () => globalThis.__EMAIL_TEST_DB__,
+}));
 
 const { sendWeeklyAdminReport } = await import("../../src/lib/email/adminReport.js");
 const { sendInactivityReminder } = await import("../../src/lib/email/inactivityReminder.js");
