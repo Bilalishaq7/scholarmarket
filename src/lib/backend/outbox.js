@@ -18,6 +18,16 @@ export const WEBHOOK_OUTBOX_CONFIG = {
   maxAttempts: 6,
 };
 
+/** Receipt delivery retries at one, five, and fifteen minutes. */
+export const EMAIL_OUTBOX_CONFIG = {
+  ...DEFAULT_CONFIG,
+  maxAttempts: 3,
+  initialBackoffMs: 60 * 1000,
+  maxBackoffMs: 15 * 60 * 1000,
+  backoffMultiplier: 5,
+  jitterFraction: 0,
+};
+
 function computeNextAttempt(attemptCount, baseConfig = DEFAULT_CONFIG) {
   const exponential = baseConfig.initialBackoffMs * Math.pow(baseConfig.backoffMultiplier, attemptCount);
   const capped = Math.min(exponential, baseConfig.maxBackoffMs);

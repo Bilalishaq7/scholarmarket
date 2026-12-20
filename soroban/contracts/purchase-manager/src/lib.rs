@@ -121,6 +121,14 @@ pub struct PayoutShare {
     pub share_bps: u32,
 }
 
+/// Creator/co-author royalty recipient expressed in basis points.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RoyaltySplit {
+    pub recipient: Address,
+    pub basis_points: u32,
+}
+
 /// Material record structure (minimal fields needed from registry)
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -322,6 +330,20 @@ pub struct PayoutDistributedEvent {
     pub asset: Address,
     pub amount: i128,
     pub transaction_id: Bytes,
+}
+
+/// Emitted for every royalty recipient after its atomic transfer succeeds.
+#[contractevent(topics = ["royalty", "paid"], data_format = "vec")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RoyaltyPaidEvent {
+    #[topic]
+    pub purchase_id: u64,
+    #[topic]
+    pub recipient: Address,
+    pub material_id: BytesN<32>,
+    pub basis_points: u32,
+    pub amount: i128,
+    pub asset: Address,
 }
 
 /// Event: admin.asset_policy_updated
@@ -2311,6 +2333,16 @@ fn distribute_payout_shares_from_contract(
                 // correlate back to it — empty Bytes is an accepted value
                 // for this field (see `empty_transaction_id_is_accepted`).
                 transaction_id: Bytes::new(env),
+            }
+            .publish(env);
+
+            RoyaltyPaidEvent {
+                purchase_id,
+                recipient: share.recipient.clone(),
+                material_id: material_id.clone(),
+                basis_points: share.share_bps,
+                amount: share_amount,
+                asset: escrow.asset.clone(),
             }
             .publish(env);
         }
