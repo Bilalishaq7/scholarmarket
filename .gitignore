@@ -52,3 +52,8 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# local scratch/PR notes
+bracket_count.txt
+pr.md
+PR_DESCRIPTION.md
