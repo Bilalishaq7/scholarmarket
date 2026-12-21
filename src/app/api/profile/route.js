@@ -20,6 +20,7 @@ import { verifySessionWalletAddress } from "@/lib/auth/sessionVerification";
 import { sendWelcomeEmail } from "@/lib/email";
 import { getDb } from "@/lib/mongodb";
 import { getUserIdString, getWalletAddresses, getUserQuery } from "@/lib/profile/accountData";
+import { toPublicUser } from "@/lib/auth/publicUser";
 import {
   buildAnonymizedProfileUpdate,
   buildReviewAnonymizationUpdate,
@@ -70,7 +71,7 @@ export async function POST(request) {
       logger.error("Welcome email failed:", e?.message || e);
     }
 
-    return NextResponse.json({ success: true, user: newUser, emailSent });
+    return NextResponse.json({ success: true, user: toPublicUser(newUser), emailSent });
   } catch (error) {
     if (error.name === "ValidationError") throw error;
     auditLog({ event: "profile_create_failed", route: "profile", method: "POST", status: 500, reason: error.message });
@@ -106,7 +107,7 @@ export async function GET(request) {
 
     const exists = !!user;
     const followerCount = await db.collection("follows").countDocuments({ creator: addressLower });
-    return NextResponse.json({ exists, user: user ? { ...user, followerCount } : null, followerCount });
+    return NextResponse.json({ exists, user: user ? { ...toPublicUser(user), followerCount } : null, followerCount });
   } catch (error) {
     if (error.name === "ValidationError") throw error;
     auditLog({ event: "profile_lookup_failed", route: "profile", method: "GET", status: 500, reason: error.message });
@@ -222,7 +223,7 @@ export async function PATCH(request) {
 
         const updatedUser = await users.findOne(updateQuery);
 
-        return NextResponse.json({ success: true, user: updatedUser });
+        return NextResponse.json({ success: true, user: toPublicUser(updatedUser) });
       } catch (error) {
         if (error.name === "ValidationError") throw error;
         auditLog({ event: "profile_update_failed", route: "profile", method: "PATCH", status: 500, reason: error.message });

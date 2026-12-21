@@ -308,5 +308,12 @@ describe("LearnerNotes", () => {
       expect(output).toContain("<pre");
       expect(output).not.toMatch(/<script\b/i);
     });
+
+    it("removes SVG, data URLs, and encoded event-handler payloads", () => {
+      const output = renderSanitizedMarkdown(
+        '<svg onload="alert(1)"><script>alert(2)</script></svg> ![x](data:text/html,<script>alert(3)</script>) &lt;img onerror=alert(4)&gt;'
+      );
+      expect(output).not.toMatch(/svg|script|onload|onerror|data:text/i);
+    });
   });
 });

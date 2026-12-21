@@ -8,6 +8,7 @@ import { getDb } from "@/lib/mongodb";
 import { auditLog } from "@/lib/api/audit";
 import { generateAccessToken, generateRefreshToken, storeRefreshToken } from "@/lib/auth/tokenService";
 import { errorResponse } from "@/lib/utils/errorResponse";
+import { toPublicUser } from "@/lib/auth/publicUser";
 
 export async function POST(request) {
   return withApiHardening(
@@ -87,7 +88,7 @@ export async function POST(request) {
         const isSecure = true;
         const response = NextResponse.json({
           success: true,
-          user: user || null,
+          user: toPublicUser(user),
           isNewUser: !user,
         });
 

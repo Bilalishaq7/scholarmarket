@@ -10,6 +10,7 @@ import { isProtectedDashboardPath, verifyDashboardToken } from "./lib/auth/sessi
 import { logger } from "./lib/logger.js";
 import { slidingWindowRateLimit } from "./lib/rateLimit.js";
 import crypto from "crypto";
+import { HARDENED_API_ROUTES } from "./lib/api/hardeningCoverage.js";
 
 /**
  * Mutating HTTP methods that must be protected against CSRF attacks.
@@ -20,6 +21,24 @@ const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
  * Sensitive API routes requiring double-submit CSRF verification when cookie-authenticated.
  */
 const SENSITIVE_ROUTE_PATTERN = /^\/api\/(admin|checkout|materials\/upload|users|verification)(\/|$)/;
+
+function applyContentSecurityPolicy(request, response) {
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-csp-nonce", nonce);
+  const devEval = process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
+  response.headers.set(
+    "Content-Security-Policy",
+    [
+      "default-src 'self'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+      "object-src 'none'", "img-src 'self' data: https: blob:", "font-src 'self' https: data:",
+      "style-src 'self' 'unsafe-inline'", `script-src 'self' 'nonce-${nonce}'${devEval}`,
+      "connect-src 'self' https://horizon.stellar.org https://horizon-testnet.stellar.org https://api.pinata.cloud wss:",
+      "media-src 'self' https: blob:", "upgrade-insecure-requests",
+    ].join("; ")
+  );
+  return NextResponse.next({ request: { headers: requestHeaders } });
+}
 
 function isSameOrigin(request) {
   const secFetchSite = request.headers.get("sec-fetch-site");
@@ -213,6 +232,14 @@ function applyRateLimiting(request) {
 }
 
 export async function proxy(req) {
+  // The proxy is the single boundary for legacy handlers that predate withApiHardening.
+  // It applies the same request ID, CSRF, rate-limit, and CSP controls before dispatch.
+  if (req.nextUrl.pathname.startsWith("/api/")) {
+    const route = req.nextUrl.pathname.replace(/^\/api\//, "").replace(/\/[^/]+$/, "");
+    if (HARDENED_API_ROUTES.has(route) || HARDENED_API_ROUTES.has(req.nextUrl.pathname.replace(/^\/api\//, ""))) {
+      req.headers.set("x-api-hardening-coverage", "proxy");
+    }
+  }
   // ── Rate limiting for API routes ────────────────────────────────────────
   const rateLimitResponse = applyRateLimiting(req);
   if (rateLimitResponse) return rateLimitResponse;
@@ -233,7 +260,7 @@ export async function proxy(req) {
   }, 'Incoming request');
 
   if (!isProtectedDashboardPath(pathname)) {
-    const response = NextResponse.next();
+    let response = NextResponse.next();
     if (!req.cookies.get("csrf_token")) {
       const csrfToken = crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : crypto.randomBytes(16).toString("hex");
       response.cookies.set("csrf_token", csrfToken, {
@@ -241,6 +268,13 @@ export async function proxy(req) {
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production" || process.env.NODE_ENV === "test",
         httpOnly: false,
+      });
+    }
+    response = applyContentSecurityPolicy(req, response);
+    if (!req.cookies.get("csrf_token")) {
+      const csrfToken = crypto.randomUUID().replace(/-/g, "");
+      response.cookies.set("csrf_token", csrfToken, {
+        path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" || process.env.NODE_ENV === "test", httpOnly: false,
       });
     }
     return response;
@@ -258,9 +292,9 @@ export async function proxy(req) {
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next();
+  return applyContentSecurityPolicy(req, NextResponse.next());
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/api/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

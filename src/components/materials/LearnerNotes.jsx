@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useMaterialNote, useSaveMaterialNote } from "@/hooks/api/useMaterials";
+import { sanitizeMarkdownHtml } from "@/lib/markdown/sanitizeMarkdown";
 
 function escapeHtml(str) {
   if (!str) return "";
@@ -135,7 +136,7 @@ export function renderSanitizedMarkdown(content) {
   text = text.replace(/<\/?script\b[^>]*>/gi, "");
   text = text.replace(/\s*on\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
 
-  return text;
+  return sanitizeMarkdownHtml(text);
 }
 
 /**
