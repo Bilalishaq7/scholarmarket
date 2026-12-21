@@ -26,56 +26,39 @@ export const MAX_TAX_RATE_BPS = 3500; // 35 % hard ceiling
 
 /**
  * Default fallback rate for unknown regions: 0 bps (no tax applied).
- * Operators should override via the env variable NEXT_PUBLIC_DEFAULT_TAX_BPS
- * if their jurisdiction requires a catch-all rate.
+ * #304: rates now live in this versioned table instead of 34 per-country
+ * NEXT_PUBLIC_TAX_BPS_XX env vars. A single optional override,
+ * NEXT_PUBLIC_DEFAULT_TAX_BPS, still tunes the catch-all rate; per-country
+ * overrides are intentionally gone so adding a jurisdiction is a one-file
+ * table edit plus a version bump, with no env or build matrix change.
  */
+export const TAX_RATES_VERSION = 2;
+
 export const DEFAULT_REGION_CODE = 'DEFAULT';
 
+function defaultTaxRateBps() {
+  const override = Number(process.env.NEXT_PUBLIC_DEFAULT_TAX_BPS);
+  return Number.isFinite(override) && override >= 0 ? override : 0;
+}
 export const TAX_RATES = {
   // Americas
-  US:  Number(process.env.NEXT_PUBLIC_TAX_BPS_US  ?? 800),   // 8 % average sales tax
-  CA:  Number(process.env.NEXT_PUBLIC_TAX_BPS_CA  ?? 500),   // 5 % federal GST
-  MX:  Number(process.env.NEXT_PUBLIC_TAX_BPS_MX  ?? 1600),  // 16 % IVA
-  BR:  Number(process.env.NEXT_PUBLIC_TAX_BPS_BR  ?? 1700),  // 17 % avg ICMS
-
+  US: 800,    // 8 % average sales tax
+  CA: 500,    // 5 % federal GST
+  MX: 1600,   // 16 % IVA
+  BR: 1700,   // 17 % avg ICMS
   // Europe
-  GB:  Number(process.env.NEXT_PUBLIC_TAX_BPS_GB  ?? 2000),  // 20 % VAT
-  DE:  Number(process.env.NEXT_PUBLIC_TAX_BPS_DE  ?? 1900),  // 19 % VAT
-  FR:  Number(process.env.NEXT_PUBLIC_TAX_BPS_FR  ?? 2000),  // 20 % VAT
-  IT:  Number(process.env.NEXT_PUBLIC_TAX_BPS_IT  ?? 2200),  // 22 % VAT
-  ES:  Number(process.env.NEXT_PUBLIC_TAX_BPS_ES  ?? 2100),  // 21 % VAT
-  NL:  Number(process.env.NEXT_PUBLIC_TAX_BPS_NL  ?? 2100),  // 21 % VAT
-  BE:  Number(process.env.NEXT_PUBLIC_TAX_BPS_BE  ?? 2100),  // 21 % VAT
-  AT:  Number(process.env.NEXT_PUBLIC_TAX_BPS_AT  ?? 2000),  // 20 % VAT
-  CH:  Number(process.env.NEXT_PUBLIC_TAX_BPS_CH  ?? 810),   // 8.1 % VAT (2024+)
-  SE:  Number(process.env.NEXT_PUBLIC_TAX_BPS_SE  ?? 2500),  // 25 % VAT
-  NO:  Number(process.env.NEXT_PUBLIC_TAX_BPS_NO  ?? 2500),  // 25 % VAT
-  DK:  Number(process.env.NEXT_PUBLIC_TAX_BPS_DK  ?? 2500),  // 25 % VAT
-  PL:  Number(process.env.NEXT_PUBLIC_TAX_BPS_PL  ?? 2300),  // 23 % VAT
-  CZ:  Number(process.env.NEXT_PUBLIC_TAX_BPS_CZ  ?? 2100),  // 21 % VAT
-  HU:  Number(process.env.NEXT_PUBLIC_TAX_BPS_HU  ?? 2700),  // 27 % VAT
-  RO:  Number(process.env.NEXT_PUBLIC_TAX_BPS_RO  ?? 1900),  // 19 % VAT
-  BG:  Number(process.env.NEXT_PUBLIC_TAX_BPS_BG  ?? 2000),  // 20 % VAT
-  GR:  Number(process.env.NEXT_PUBLIC_TAX_BPS_GR  ?? 2400),  // 24 % VAT
-  PT:  Number(process.env.NEXT_PUBLIC_TAX_BPS_PT  ?? 2300),  // 23 % VAT
-  FI:  Number(process.env.NEXT_PUBLIC_TAX_BPS_FI  ?? 2400),  // 24 % VAT
-  IE:  Number(process.env.NEXT_PUBLIC_TAX_BPS_IE  ?? 2300),  // 23 % VAT
-  LU:  Number(process.env.NEXT_PUBLIC_TAX_BPS_LU  ?? 1700),  // 17 % VAT
-  SK:  Number(process.env.NEXT_PUBLIC_TAX_BPS_SK  ?? 2000),  // 20 % VAT
-  SI:  Number(process.env.NEXT_PUBLIC_TAX_BPS_SI  ?? 2200),  // 22 % VAT
-  EE:  Number(process.env.NEXT_PUBLIC_TAX_BPS_EE  ?? 2200),  // 22 % VAT (2024+)
-  LV:  Number(process.env.NEXT_PUBLIC_TAX_BPS_LV  ?? 2100),  // 21 % VAT
-  LT:  Number(process.env.NEXT_PUBLIC_TAX_BPS_LT  ?? 2100),  // 21 % VAT
-  CY:  Number(process.env.NEXT_PUBLIC_TAX_BPS_CY  ?? 1900),  // 19 % VAT
-  MT:  Number(process.env.NEXT_PUBLIC_TAX_BPS_MT  ?? 1800),  // 18 % VAT
-
+  GB: 2000, DE: 1900, FR: 2000, IT: 2200, ES: 2100,
+  NL: 2100, BE: 2100, AT: 2000, CH: 810,  SE: 2500,
+  NO: 2500, DK: 2500, PL: 2300, CZ: 2100, HU: 2700,
+  RO: 1900, BG: 2000, GR: 2400, PT: 2300, FI: 2400,
+  IE: 2300, LU: 1700, SK: 2000, SI: 2200, EE: 2200,
+  LV: 2100, LT: 2100, CY: 1900, MT: 1800,
   // Asia-Pacific
-  AU:  Number(process.env.NEXT_PUBLIC_TAX_BPS_AU  ?? 1000),  // 10 % GST
-  JP:  Number(process.env.NEXT_PUBLIC_TAX_BPS_JP  ?? 1000),  // 10 % consumption tax
-  IN:  Number(process.env.NEXT_PUBLIC_TAX_BPS_IN  ?? 1800),  // 18 % GST
-
-  // Catch-all — 0 % unless overridden via env
-  [DEFAULT_REGION_CODE]: Number(process.env.NEXT_PUBLIC_DEFAULT_TAX_BPS ?? 0),
+  AU: 1000,   // 10 % GST
+  JP: 1000,   // 10 % consumption tax
+  IN: 1800,   // 18 % GST
+  // Catch-all — resolved via defaultTaxRateBps() (0 bps unless overridden)
+  [DEFAULT_REGION_CODE]: defaultTaxRateBps(),
 };
 
 /**
