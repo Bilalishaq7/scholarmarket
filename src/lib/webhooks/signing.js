@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { logger } from '../logger.js';
 
 export const SIGNATURE_HEADER = 'x-scholarmarket-signature';
 export const TIMESTAMP_HEADER = 'x-scholarmarket-timestamp';
@@ -6,6 +7,16 @@ export const DEFAULT_TOLERANCE_SECONDS = 300;
 
 export function getWebhookSigningSecret() {
   return process.env.WEBHOOK_SIGNING_SECRET || '';
+}
+
+// #298: verification must degrade to a boolean false, never throw, when the
+// signing secret is unset. Warn exactly once so a misconfigured deployment
+// stays visible in logs without spamming every failed verification.
+let warnedMissingSigningSecret = false;
+function warnMissingSigningSecretOnce() {
+  if (warnedMissingSigningSecret) return;
+  warnedMissingSigningSecret = true;
+  logger.warn('WEBHOOK_SIGNING_SECRET is not configured; webhook signature verification is disabled and returns false');
 }
 
 /** Produces the signature over `${timestamp}.${rawBody}` using HMAC-SHA256. */
@@ -21,13 +32,20 @@ export function signWebhookPayload({ secret, timestamp, body }) {
 
 /** Constant-time verification used by the documentation contract and tests. */
 export function verifyWebhookSignature({
-  secret,
+  secret = getWebhookSigningSecret(),
   timestamp,
   body,
   signature,
   now = Date.now(),
   toleranceSeconds = DEFAULT_TOLERANCE_SECONDS,
 }) {
+  if (!secret) {
+    // Missing secret: unverifiable, not exceptional. Returning false lets
+    // callers reject the request with 401/400 instead of an unhandled throw
+    // escalating to a 500 (#298).
+    warnMissingSigningSecretOnce();
+    return false;
+  }
   const expected = signWebhookPayload({ secret, timestamp, body }).signature;
   const supplied = String(signature || '');
   const expectedBuffer = Buffer.from(expected);

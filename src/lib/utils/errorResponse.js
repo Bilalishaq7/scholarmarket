@@ -1,78 +1,40 @@
-import { NextResponse } from "next/server";
-
 /**
- * RFC 7807 Problem Details error response helper.
+ * DEPRECATED shim (#300): single canonical error module.
  *
- * Returns a NextResponse with Content-Type: application/problem+json and a
- * standardized JSON body containing type, title, status, detail, and instance.
- *
- * @param {Object} options
- * @param {number}  options.status   HTTP status code (default 500)
- * @param {string}  options.title    Short, human-readable summary of the problem
- * @param {string}  options.detail   Human-readable explanation of this occurrence
- * @param {string}  options.instance URI that identifies the specific occurrence
- * @param {string}  options.type     URI that identifies the problem type (default "about:blank")
- * @returns {NextResponse}
+ * All RFC 7807 problem+json construction now lives in
+ * `src/lib/api/errorResponse.js`. This file keeps the historical
+ * `problemResponse` / typed-helper export surface so existing imports keep
+ * working, but every path below delegates to the canonical module, so there
+ * is exactly one implementation of the error body shape. New code should
+ * import from `@/lib/api/errorResponse` directly; this shim can be deleted
+ * once the remaining imports are migrated.
  */
-export function errorResponse({
+import { errorResponse } from '@/lib/api/errorResponse.js';
+
+export function problemResponse({
   status = 500,
   title,
-  detail = "",
-  instance = "",
-  type = "about:blank",
-  errors,
+  detail = '',
+  type = 'about:blank',
+  instance,
+  errors = [],
 } = {}) {
-  const defaultTitles = {
-    400: "Bad Request",
-    401: "Unauthorized",
-    403: "Forbidden",
-    404: "Not Found",
-    409: "Conflict",
-    422: "Unprocessable Entity",
-    429: "Too Many Requests",
-    500: "Internal Server Error",
-  };
-
-  return NextResponse.json(
-    {
-      type,
-      title: title || defaultTitles[status] || "Error",
-      status,
-      detail,
-      instance,
-      ...(Array.isArray(errors) ? { errors } : {}),
-    },
-    {
-      status,
-      headers: { "Content-Type": "application/problem+json" },
-    }
-  );
+  return errorResponse({ status, title, detail, type, instance, errors });
 }
 
-function problem(status, detail, options = {}) {
-  return errorResponse({ status, detail, ...options });
+function problem(status, detail, errors = [], instance) {
+  return errorResponse({ status, detail, instance, errors });
 }
 
-export function badRequest(detail, options = {}) {
-  return problem(400, detail, options);
-}
-
-export function unauthorized(detail = "Authentication is required.", options = {}) {
-  return problem(401, detail, options);
-}
-
-export function forbidden(detail = "You do not have permission to perform this action.", options = {}) {
-  return problem(403, detail, options);
-}
-
-export function notFound(detail = "The requested resource was not found.", options = {}) {
-  return problem(404, detail, options);
-}
-
-export function conflict(detail = "The request conflicts with the current resource state.", options = {}) {
-  return problem(409, detail, options);
-}
-
-export function tooManyRequests(detail = "Too many requests. Please try again later.", options = {}) {
-  return problem(429, detail, options);
-}
+export const badRequest = (detail = 'Bad Request', errors = [], instance) =>
+  problem(400, detail, errors, instance);
+export const unauthorized = (detail = 'Unauthorized', errors = [], instance) =>
+  problem(401, detail, errors, instance);
+export const forbidden = (detail = 'Forbidden', errors = [], instance) =>
+  problem(403, detail, errors, instance);
+export const notFound = (detail = 'Not Found', errors = [], instance) =>
+  problem(404, detail, errors, instance);
+export const conflict = (detail = 'Conflict', errors = [], instance) =>
+  problem(409, detail, errors, instance);
+export const tooManyRequests = (detail = 'Too Many Requests', errors = [], instance) =>
+  problem(429, detail, errors, instance);

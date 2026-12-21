@@ -126,24 +126,24 @@ export async function GET(request) {
 
         const url = new URL(request.url);
         const cursor = url.searchParams.get("cursor");
-        const limit = url.searchParams.get("limit");
-
+        // #301: normalize limit exactly once. NaN, zero and negative values
+        // fall back to the default, and anything above the cap is clamped, so
+        // neither the query nor the cache ever sees an arbitrary raw string.
+        const rawLimit = Number(url.searchParams.get("limit"));
+        const limit =
+          Number.isFinite(rawLimit) && rawLimit > 0
+            ? Math.min(Math.floor(rawLimit), 100)
+            : 20;
         const userAddress = user.walletAddress || user.address || user.id;
-        const cacheKey = `materials:${userAddress}:${cursor || "first"}:${limit || "default"}`;
+        // Cache keys are built from the normalized integer, not the raw query
+        // string: ?limit=100000 or ?limit=abc can no longer mint unbounded
+        // cache entries.
+        const cacheKey = `materials:${userAddress}:${cursor || "first"}:${limit}`;
         const cached = await cacheGet(cacheKey);
         if (cached) {
           return NextResponse.json(cached, { status: 200 });
         }
-
         const db = await getDb();
-        const items = await db
-          .collection("materials")
-          .find({ userAddress, deletedAt: null })
-          .sort({ createdAt: -1 })
-          .toArray();
-
-        const normalized = items.map(sanitizeMaterial);
-        await cacheSet(cacheKey, normalized, 60);
         const page = await paginate({
           collection: db.collection("materials"),
           filter: { userAddress },
