@@ -10,10 +10,10 @@ export const dynamic = 'force-dynamic';
  */
 
 import { NextResponse } from 'next/server';
-import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import { verifyAdminAuth } from '@/lib/auth/adminAuth';
 import { auditLog } from '@/lib/api/audit';
+import { parseObjectId } from '@/lib/api/validation';
 import { logger } from '@/lib/logger';
 import { buildPromoDocument } from '@/lib/checkout/promoService';
 
@@ -21,13 +21,8 @@ const ROUTE = 'admin/promo-codes/[id]';
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
-function parseId(id) {
-  if (!ObjectId.isValid(id)) return null;
-  return new ObjectId(id);
-}
-
 async function findPromoById(col, id) {
-  const oid = parseId(id);
+  const oid = parseObjectId(id);
   if (!oid) return null;
   return col.findOne({ _id: oid });
 }
@@ -67,7 +62,7 @@ export async function GET(request, { params }) {
     }
 
     const { id } = await params;
-    if (!parseId(id)) return badId();
+    if (!parseObjectId(id)) return badId();
 
     const db  = await getDb();
     const doc = await findPromoById(db.collection('promo_codes'), id);
@@ -127,7 +122,7 @@ export async function PATCH(request, { params }) {
     const admin = auth.user;
 
     const { id } = await params;
-    if (!parseId(id)) return badId();
+    if (!parseObjectId(id)) return badId();
 
     let body;
     try {
@@ -150,7 +145,7 @@ export async function PATCH(request, { params }) {
 
     const db  = await getDb();
     const col = db.collection('promo_codes');
-    const oid = parseId(id);
+    const oid = parseObjectId(id);
 
     const existing = await col.findOne({ _id: oid });
     if (!existing) return notFound();
@@ -210,11 +205,11 @@ export async function DELETE(request, { params }) {
     const admin = auth.user;
 
     const { id } = await params;
-    if (!parseId(id)) return badId();
+    if (!parseObjectId(id)) return badId();
 
     const db  = await getDb();
     const col = db.collection('promo_codes');
-    const oid = parseId(id);
+    const oid = parseObjectId(id);
 
     const existing = await col.findOne({ _id: oid });
     if (!existing) return notFound();

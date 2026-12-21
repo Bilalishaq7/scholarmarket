@@ -3,7 +3,7 @@ import { getDb } from '@/lib/mongodb';
 import { verifyAdminAuth } from '@/lib/auth/adminAuth';
 import { approveRefundOnChain } from '@/lib/stellar/refundService';
 import { auditLog } from '@/lib/api/audit';
-import { ObjectId } from 'mongodb';
+import { parseObjectId } from '@/lib/api/validation';
 
 import { logger } from "@/lib/logger";
 export async function POST(request) {
@@ -14,17 +14,27 @@ export async function POST(request) {
     }
     const user = auth.user;
 
-    const body = await request.json();
-    const { refundId } = body;
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
+    const { refundId } = body || {};
 
     if (!refundId) {
       return NextResponse.json({ error: 'Missing refundId' }, { status: 400 });
     }
 
+    const refundObjectId = parseObjectId(refundId);
+    if (!refundObjectId) {
+      return NextResponse.json({ error: 'Invalid refundId' }, { status: 400 });
+    }
+
     const db = await getDb();
     const refundCollection = db.collection('refunds');
     
-    const refundRecord = await refundCollection.findOne({ _id: new ObjectId(refundId) });
+    const refundRecord = await refundCollection.findOne({ _id: refundObjectId });
 
     if (!refundRecord) {
       return NextResponse.json({ error: 'Refund record not found' }, { status: 404 });
@@ -45,7 +55,7 @@ export async function POST(request) {
     if (onChainResult.success) {
       // Update DB record
       await refundCollection.updateOne(
-        { _id: new ObjectId(refundId) },
+        { _id: refundObjectId },
         { 
           $set: { 
             status: 'approved',
@@ -72,6 +82,6 @@ export async function POST(request) {
 
   } catch (error) {
     logger.error('POST /api/admin/refunds/approve error:', error);
-    return NextResponse.json({ error: error.message || 'Server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }

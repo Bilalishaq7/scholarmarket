@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import {
   normalizeSubject,
   normalizeCategory,
@@ -18,6 +19,21 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EVM_ADDRESS_PATTERN = /^0x[a-fA-F0-9]{40}$/;
 const STELLAR_ADDRESS_PATTERN = /^G[A-Z2-7]{55}$/;
 const CURRENCY_CODE_PATTERN = /^[A-Z][A-Z0-9]{2,11}$/;
+const OBJECT_ID_HEX_PATTERN = /^[a-fA-F0-9]{24}$/;
+
+export function parseObjectId(value) {
+  if (value instanceof ObjectId) {
+    return value;
+  }
+  if (typeof value !== "string") {
+    return null;
+  }
+  const trimmed = value.trim();
+  if (!OBJECT_ID_HEX_PATTERN.test(trimmed) || !ObjectId.isValid(trimmed)) {
+    return null;
+  }
+  return new ObjectId(trimmed);
+}
 
 export function sanitizeString(value, { maxLength = 5000 } = {}) {
   if (value === undefined || value === null) return "";

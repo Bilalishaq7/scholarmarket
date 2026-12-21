@@ -3,9 +3,9 @@ import { logger } from "@/lib/logger";
 export const runtime = 'nodejs'
 
 import { NextResponse } from 'next/server'
-import { ObjectId } from 'mongodb'
 import { getDb } from '@/lib/mongodb'
 import { auditLog } from '@/lib/api/audit'
+import { parseObjectId } from '@/lib/api/validation'
 import { sendSuspensionEmail, sendReactivationEmail } from '@/lib/email/suspensionNotifier'
 import { verifyAdminAuth } from '@/lib/auth/adminAuth'
 
@@ -44,13 +44,14 @@ export async function POST(request) {
       return NextResponse.json({ error: 'reason is required when suspending an account.' }, { status: 400 })
     }
 
-    if (!ObjectId.isValid(userId)) {
+    const userObjectId = parseObjectId(userId)
+    if (!userObjectId) {
       return NextResponse.json({ error: 'Invalid userId.' }, { status: 400 })
     }
 
     const db = await getDb()
     const users = db.collection('users')
-    const targetUser = await users.findOne({ _id: new ObjectId(userId) })
+    const targetUser = await users.findOne({ _id: userObjectId })
 
     if (!targetUser) {
       return NextResponse.json({ error: 'User not found.' }, { status: 404 })
@@ -60,7 +61,7 @@ export async function POST(request) {
     const newStatus = isSuspending ? 'suspended' : 'active'
 
     await users.updateOne(
-      { _id: new ObjectId(userId) },
+      { _id: userObjectId },
       {
         $set: {
           status: newStatus,

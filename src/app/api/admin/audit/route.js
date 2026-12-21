@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { verifyAdminAuth } from "@/lib/auth/adminAuth";
+import { parseObjectId } from "@/lib/api/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,8 +45,9 @@ export async function GET(request) {
       if (to) query.createdAt.$lte = to;
     }
     if (cursor) {
-      if (!ObjectId.isValid(cursor)) return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
-      query._id = { ...(query._id || {}), $lt: new ObjectId(cursor) };
+      const cursorObjectId = parseObjectId(cursor);
+      if (!cursorObjectId) return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+      query._id = { ...(query._id || {}), $lt: cursorObjectId };
     }
 
     const db = await getDb();

@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
+import { parseObjectId } from "@/lib/api/validation";
 import { auditLog } from "@/lib/api/audit";
 import { withApiHardening } from "@/lib/api/hardening";
 import { verifyAdminAuth } from "@/lib/auth/adminAuth";
@@ -28,7 +28,8 @@ export async function POST(request, context) {
 
       const params = await Promise.resolve(context?.params);
       const reportId = params?.reportId;
-      if (!reportId || !ObjectId.isValid(reportId)) {
+      const reportObjectId = parseObjectId(reportId);
+      if (!reportObjectId) {
         return NextResponse.json({ error: "Invalid report ID" }, { status: 400 });
       }
 
@@ -46,7 +47,7 @@ export async function POST(request, context) {
 
       try {
         const db = await getDb();
-        const report = await db.collection("reports").findOne({ _id: new ObjectId(reportId) });
+        const report = await db.collection("reports").findOne({ _id: reportObjectId });
         if (!report) {
           return NextResponse.json({ error: "Report not found" }, { status: 404 });
         }
@@ -61,9 +62,10 @@ export async function POST(request, context) {
         };
 
         if (action === "delist") {
-          if (ObjectId.isValid(report.materialId)) {
+          const materialObjectId = parseObjectId(report.materialId);
+          if (materialObjectId) {
             await db.collection("materials").updateOne(
-              { _id: new ObjectId(report.materialId) },
+              { _id: materialObjectId },
               {
                 $set: {
                   visibility: "delisted",

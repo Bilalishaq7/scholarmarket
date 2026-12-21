@@ -6,7 +6,7 @@ import { auditLog } from "@/lib/api/audit";
 import { withApiHardening } from "@/lib/api/hardening";
 import { verifyAdminAuth } from "@/lib/auth/adminAuth";
 import { getDb } from "@/lib/mongodb";
-import { ObjectId } from "mongodb";
+import { parseObjectId } from "@/lib/api/validation";
 import { invalidateMarketplaceCache } from "@/lib/cache/redis";
 
 export async function DELETE(request, context) {
@@ -24,19 +24,20 @@ export async function DELETE(request, context) {
         const params = await Promise.resolve(context?.params);
         const materialId = params?.id;
 
-        if (!materialId || !ObjectId.isValid(materialId)) {
+        const materialObjectId = parseObjectId(materialId);
+        if (!materialObjectId) {
           return NextResponse.json({ error: "Invalid material ID" }, { status: 400 });
         }
 
         const db = await getDb();
-        const material = await db.collection("materials").findOne({ _id: new ObjectId(materialId) });
+        const material = await db.collection("materials").findOne({ _id: materialObjectId });
         if (!material) {
           return NextResponse.json({ error: "Material not found" }, { status: 404 });
         }
 
         const adminActor = auth.user.walletAddress || auth.user.sub || "admin";
         await db.collection("materials").updateOne(
-          { _id: new ObjectId(materialId), deletedAt: null },
+          { _id: materialObjectId, deletedAt: null },
           { $set: { deletedAt: new Date(), deletedBy: adminActor } }
         );
 

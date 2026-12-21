@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
+import { parseObjectId } from "@/lib/api/validation";
 import { verifyAdminAuth } from "@/lib/auth/adminAuth";
 import { withApiHardening } from "@/lib/api/hardening";
 import { auditLog } from "@/lib/api/audit";
@@ -19,13 +19,14 @@ export async function POST(request, context) {
         return NextResponse.json({ error: auth.error || "Forbidden" }, { status: auth.status || 403 });
       }
       const { id } = await context.params;
-      if (!ObjectId.isValid(id)) {
+      const materialObjectId = parseObjectId(id);
+      if (!materialObjectId) {
         return NextResponse.json({ error: "Invalid material ID" }, { status: 400 });
       }
       const db = await getDb();
       const now = new Date();
       const result = await db.collection("materials").updateOne({
-        _id: new ObjectId(id),
+        _id: materialObjectId,
         deletedAt: { $gte: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000), $lte: now },
       }, { $unset: { deletedAt: "", deletedBy: "" }, $set: { updatedAt: now } });
       if (!result.matchedCount) {
