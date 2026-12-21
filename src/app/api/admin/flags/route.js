@@ -1,20 +1,16 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { auditLog } from "@/lib/api/audit";
-import { verifyAdminAuth } from "@/lib/auth/adminAuth";
 import { clearFlagCache } from "@/lib/features/flags";
+import { withAuth, PERMISSIONS } from "@/lib/middleware/rbac";
 
-export async function GET(request) {
-  const auth = await verifyAdminAuth(request);
-  if (!auth.authorized) return NextResponse.json({ error: auth.error }, { status: auth.status || 403 });
+export const GET = withAuth(async () => {
   const db = await getDb();
   const flags = await db.collection("feature_flags").find({}).project({ _id: 0 }).toArray();
   return NextResponse.json({ flags });
-}
+}, ["institution_admin", "super_admin"]);
 
-export async function PATCH(request) {
-  const auth = await verifyAdminAuth(request);
-  if (!auth.authorized) return NextResponse.json({ error: auth.error }, { status: auth.status || 403 });
+export const PATCH = withAuth(async (request, _context, user) => {
   const body = await request.json();
   const key = typeof body.key === "string" ? body.key.trim() : "";
   if (!/^[a-zA-Z0-9._-]{1,100}$/.test(key)) return NextResponse.json({ error: "Valid flag key is required" }, { status: 400 });
@@ -28,6 +24,6 @@ export async function PATCH(request) {
   const db = await getDb();
   await db.collection("feature_flags").updateOne({ key }, { $set: { key, ...update } }, { upsert: true });
   clearFlagCache();
-  auditLog({ event: "feature_flag_updated", route: "admin/flags", method: "PATCH", status: 200, actor: auth.user?.sub, target: key });
+  auditLog({ event: "feature_flag_updated", route: "admin/flags", method: "PATCH", status: 200, actor: user?.sub, target: key, payloadDiff: update });
   return NextResponse.json({ key, ...update });
-}
+}, ["super_admin"], PERMISSIONS.MANAGE_USERS);

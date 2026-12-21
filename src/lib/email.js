@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { ObjectId } from "mongodb";
 import { isNotificationEnabled } from "./api/validation.js";
 import logger from "./logger.js";
+import { isValidRecipient, sanitizeEmailPayload } from './emailQueue.js';
 
 
 function createTransporter() {
@@ -125,6 +126,11 @@ export async function verifyEmailConnection() {
 }
 
 export async function sendPurchaseReceiptEmail(to, purchase, material) {
+  if (!isValidRecipient(to)) throw new Error('Invalid receipt recipient');
+  if (process.env.EMAIL_DRY_RUN === 'true') {
+    logger.info({ to, purchaseId: String(purchase?._id || purchase?.purchaseId || '') }, 'EMAIL_DRY_RUN: purchase receipt skipped');
+    return { dryRun: true };
+  }
   const defaultFrom = process.env.EMAIL_USER || "no-reply@scholarmarket.local";
   const from = process.env.EMAIL_FROM || defaultFrom;
   const transporter = createTransporter();
@@ -179,7 +185,7 @@ export async function sendPurchaseReceiptEmail(to, purchase, material) {
     </body>
   </html>`;
 
-  await transporter.sendMail({ from, to, subject, text, html });
+  await transporter.sendMail({ from, to, subject, text: sanitizeEmailPayload({ text }).text, html });
 }
 
 export async function sendRefundNotificationEmail(to, refund, material) {
@@ -263,6 +269,7 @@ export async function sendReceiptIfEligible(db, purchaseId) {
     });
     if (!material) return;
 
+    const { EMAIL_OUTBOX_CONFIG } = await import('./backend/outbox.js');
     await enqueueSideEffect({
       sourceAggregate: 'purchase',
       sourceId: String(purchase._id),
@@ -271,6 +278,7 @@ export async function sendReceiptIfEligible(db, purchaseId) {
         channel: 'purchase_receipt',
         payload: { email, purchase, material },
       },
+      config: EMAIL_OUTBOX_CONFIG,
     });
 
     await db.collection('purchases').updateOne(

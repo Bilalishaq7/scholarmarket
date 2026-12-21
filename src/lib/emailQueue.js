@@ -1,0 +1,41 @@
+export const EMAIL_RETRY_DELAYS_MS = Object.freeze([60_000, 300_000, 900_000]);
+
+export function isValidRecipient(email) {
+  return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+export function sanitizeEmailPayload(payload = {}) {
+  return Object.fromEntries(Object.entries(payload).map(([key, value]) => [
+    key,
+    typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 10_000) : value,
+  ]));
+}
+
+/** Small process-local queue for workers and local development. Production uses the Mongo outbox. */
+export function createEmailQueue({ send, now = () => Date.now(), dryRun = process.env.EMAIL_DRY_RUN === 'true' } = {}) {
+  const pending = [];
+  return {
+    enqueue(email, payload) {
+      if (!isValidRecipient(email)) throw new Error('Invalid recipient email');
+      const job = { email: email.trim(), payload: sanitizeEmailPayload(payload), attempts: 0, nextAttemptAt: now() };
+      pending.push(job);
+      return job;
+    },
+    async processNext() {
+      const job = pending.find((candidate) => candidate.nextAttemptAt <= now());
+      if (!job) return null;
+      if (dryRun) { pending.splice(pending.indexOf(job), 1); return { ...job, dryRun: true }; }
+      try {
+        await send(job.email, job.payload);
+        pending.splice(pending.indexOf(job), 1);
+        return { ...job, delivered: true };
+      } catch (error) {
+        job.attempts += 1;
+        if (job.attempts >= EMAIL_RETRY_DELAYS_MS.length) pending.splice(pending.indexOf(job), 1);
+        else job.nextAttemptAt = now() + EMAIL_RETRY_DELAYS_MS[job.attempts];
+        return { ...job, error };
+      }
+    },
+    size() { return pending.length; },
+  };
+}

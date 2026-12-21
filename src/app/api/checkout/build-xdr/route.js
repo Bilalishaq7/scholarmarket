@@ -7,6 +7,7 @@ import { loadAccount, checkBuyerTrustline } from "@/lib/stellar/horizonClient";
 import { calculateDynamicFee } from "@/lib/stellar/checkoutService";
 import { NETWORK_PASSPHRASE, ACCEPTED_ASSET, isMainnet } from "@/lib/config/chain";
 import logger from "@/lib/logger";
+import { estimateStrictReceive, buildStrictReceiveOperation, resolveAsset } from '@/lib/stellar/pathPayment';
 
 const PLATFORM_ADDRESS = process.env.STELLAR_PLATFORM_ADDRESS || process.env.STELLAR_ADMIN_PUBLIC_KEY;
 
@@ -32,7 +33,7 @@ export async function POST(req) {
     }
 
     const body = await req.json();
-    const { buyerAddress, amount, asset } = body;
+    const { buyerAddress, amount, asset, sourceAsset, destinationAsset, slippageTolerance } = body;
 
     if (!buyerAddress) {
       return NextResponse.json({ error: "Missing buyerAddress" }, { status: 400 });
@@ -50,10 +51,11 @@ export async function POST(req) {
       );
     }
 
-    const assetCode = asset || ACCEPTED_ASSET;
-    const issuerAddress = process.env.NEXT_PUBLIC_USDC_ISSUER || KNOWN_ISSUERS[isMainnet ? "mainnet" : "testnet"];
+    const assetCode = sourceAsset || asset || ACCEPTED_ASSET;
+    const receiveAssetCode = destinationAsset || assetCode;
+    const issuerAddress = resolveAsset(assetCode).issuer || process.env.NEXT_PUBLIC_USDC_ISSUER || KNOWN_ISSUERS[isMainnet ? "mainnet" : "testnet"];
 
-    const trustline = await checkBuyerTrustline(buyerAddress, assetCode, issuerAddress);
+    const trustline = assetCode === 'XLM' ? { hasTrustline: true } : await checkBuyerTrustline(buyerAddress, assetCode, issuerAddress);
     if (!trustline.hasTrustline) {
       return NextResponse.json(
         {
@@ -68,24 +70,23 @@ export async function POST(req) {
     const account = await loadAccount(buyerAddress);
     const { feeStroops } = await calculateDynamicFee();
 
-    const stellarAsset =
-      assetCode === "XLM"
-        ? Asset.native()
-        : new Asset(assetCode, issuerAddress);
-
     const amountStr = Number.parseFloat(amount).toFixed(7);
+
+    const pathPayment = sourceAsset && destinationAsset && sourceAsset !== destinationAsset;
+    let operation;
+    if (pathPayment) {
+      const quote = await estimateStrictReceive({ destinationAsset: receiveAssetCode, destinationAmount: amountStr, sourceAsset: assetCode });
+      operation = buildStrictReceiveOperation({ buyerAddress, destinationAddress: PLATFORM_ADDRESS, quote, slippage: slippageTolerance ?? 0.01 });
+    } else {
+      const stellarAsset = assetCode === "XLM" ? Asset.native() : new Asset(assetCode, issuerAddress);
+      operation = Operation.payment({ destination: PLATFORM_ADDRESS, asset: stellarAsset, amount: amountStr });
+    }
 
     const tx = new TransactionBuilder(account, {
       fee: String(feeStroops),
       networkPassphrase: NETWORK_PASSPHRASE,
     })
-      .addOperation(
-        Operation.payment({
-          destination: PLATFORM_ADDRESS,
-          asset: stellarAsset,
-          amount: amountStr,
-        }),
-      )
+      .addOperation(operation)
       .setTimeout(300)
       .build();
 
@@ -99,6 +100,7 @@ export async function POST(req) {
       unsignedXdr,
       networkPassphrase: NETWORK_PASSPHRASE,
       explorerBaseUrl,
+      pathPayment,
     });
   } catch (err) {
     logger.error({ err: err.message }, "POST /api/checkout/build-xdr failed");
