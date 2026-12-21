@@ -32,6 +32,7 @@ vi.mock("next/image", () => ({
 }));
 
 import ComparisonMatrix from "@/components/ComparisonMatrix";
+import CompareTray from "@/components/CompareTray";
 import { ComparisonProvider, useComparison } from "@/providers/ComparisonProvider";
 
 const [calculus, physics, essay, chemistry] = comparisonMaterials;
@@ -55,6 +56,7 @@ function renderMatrix() {
   return render(
     <ComparisonProvider>
       <Controls />
+      <CompareTray />
       <ComparisonMatrix />
     </ComparisonProvider>
   );
@@ -188,7 +190,7 @@ describe("ComparisonMatrix", () => {
     const user = userEvent.setup();
     renderMatrix();
     await addAll(user, [calculus, physics]);
-    await user.click(screen.getAllByRole("button", { name: "Remove item" })[0]);
+    await user.click(screen.getByRole("button", { name: "Remove Calculus Notes from comparison" }));
     expect(screen.queryByText("Calculus Notes")).not.toBeInTheDocument();
     expect(screen.getByTestId("count")).toHaveTextContent("1");
   });
@@ -214,7 +216,7 @@ describe("ComparisonMatrix", () => {
     const user = userEvent.setup();
     renderMatrix();
     await addAll(user, [calculus, physics, essay]);
-    await user.click(screen.getByRole("button", { name: /Compare Now/ }));
+    await user.click(screen.getByRole("button", { name: /Compare now/i }));
 
     const table = screen.getByRole("table");
     ["Details", "Price", "Rating", "Subject", "File Format", "Licensing Terms"].forEach((label) => {
@@ -256,7 +258,7 @@ describe("ComparisonMatrix", () => {
     const user = userEvent.setup();
     renderMatrix();
     await addAll(user, [essay]);
-    await user.click(screen.getByRole("button", { name: /Compare Now/ }));
+    await user.click(screen.getByRole("button", { name: /Compare now/i }));
     const table = screen.getByRole("table");
     expect(within(table).getByText("by Anonymous")).toBeInTheDocument();
     expect(within(table).getByText("Academics")).toBeInTheDocument();
@@ -268,7 +270,7 @@ describe("ComparisonMatrix", () => {
     const user = userEvent.setup();
     renderMatrix();
     await addAll(user, [calculus]);
-    await user.click(screen.getByRole("button", { name: /Compare Now/ }));
+    await user.click(screen.getByRole("button", { name: /Compare now/i }));
     const table = screen.getByRole("table");
     expect(within(table).getAllByText("Select a material to add")).toHaveLength(2);
     // 5 attribute rows x 2 empty columns
@@ -279,7 +281,7 @@ describe("ComparisonMatrix", () => {
     const user = userEvent.setup();
     renderMatrix();
     await addAll(user, [calculus, physics]);
-    await user.click(screen.getByRole("button", { name: /Compare Now/ }));
+    await user.click(screen.getByRole("button", { name: /Compare now/i }));
     await user.click(screen.getAllByTitle("Remove item")[0]);
     const table = screen.getByRole("table");
     expect(within(table).queryByRole("heading", { name: "Calculus Notes" })).not.toBeInTheDocument();
@@ -290,7 +292,7 @@ describe("ComparisonMatrix", () => {
     const user = userEvent.setup();
     renderMatrix();
     await addAll(user, [calculus]);
-    await user.click(screen.getByRole("button", { name: /Compare Now/ }));
+    await user.click(screen.getByRole("button", { name: /Compare now/i }));
     expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Close Comparison" }));
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
