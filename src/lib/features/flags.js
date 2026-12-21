@@ -7,20 +7,41 @@ function envName(key) {
   return `FEATURE_${key.replace(/[^a-z0-9]/gi, "_").toUpperCase()}`;
 }
 
-function rolloutBucket(walletAddress, key) {
+function normalizeWallet(walletAddress) {
+  return typeof walletAddress === "string" ? walletAddress.trim().toLowerCase() : "";
+}
+
+export function rolloutBucket(walletAddress, key) {
   let hash = 2166136261;
-  for (const char of `${key}:${walletAddress}`) {
+  for (const char of `${key}:${normalizeWallet(walletAddress)}`) {
     hash ^= char.charCodeAt(0);
     hash = Math.imul(hash, 16777619);
   }
   return (hash >>> 0) % 100;
 }
 
-function enabledFor(flag, walletAddress) {
-  if (!flag.enabled) return false;
-  if (flag.allowlist?.includes(walletAddress)) return true;
-  if (!walletAddress || !flag.rolloutPercent) return false;
-  return rolloutBucket(walletAddress, flag.key) < flag.rolloutPercent;
+export function enabledFor(flag, walletAddress) {
+  if (!flag?.enabled) return false;
+
+  const normalizedWallet = normalizeWallet(walletAddress);
+  if (
+    normalizedWallet &&
+    Array.isArray(flag.allowlist) &&
+    flag.allowlist.some((entry) => normalizeWallet(entry) === normalizedWallet)
+  ) {
+    return true;
+  }
+
+  const rolloutPercent =
+    flag.rolloutPercent === undefined || flag.rolloutPercent === null
+      ? 100
+      : Number(flag.rolloutPercent);
+
+  if (!Number.isFinite(rolloutPercent) || rolloutPercent <= 0) return false;
+  if (rolloutPercent >= 100) return true;
+  if (!normalizedWallet) return false;
+
+  return rolloutBucket(normalizedWallet, flag.key) < rolloutPercent;
 }
 
 export async function getFlag(key, { walletAddress } = {}) {
@@ -38,7 +59,11 @@ export async function getFlag(key, { walletAddress } = {}) {
 
 export async function listPublicFlags() {
   const db = await getDb();
-  return db.collection("feature_flags").find({ public: true }).project({ _id: 0, key: 1, enabled: 1, rolloutPercent: 1 }).toArray();
+  return db
+    .collection("feature_flags")
+    .find({ public: true })
+    .project({ _id: 0, key: 1, enabled: 1, rolloutPercent: 1 })
+    .toArray();
 }
 
 export function clearFlagCache() {

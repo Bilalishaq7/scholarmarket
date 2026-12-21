@@ -2,11 +2,64 @@
  * Sliding-window in-memory rate limiter.
  *
  * Stores per-key request timestamps within the current window and prunes
- * entries older than windowMs on every call. Safe for Next.js Edge/Node
- * runtimes where a single-process Map is sufficient.
+ * entries older than windowMs on every call. Periodically sweeps expired
+ * keys with an unref()'d timer so long-running processes do not leak memory
+ * and the timer never keeps the Node.js event loop alive.
  */
 
+export const SWEEP_INTERVAL_MS = 60_000;
+
 const windows = new Map();
+let sweepTimer = null;
+let lastSweepAt = null;
+
+function stopSweepTimer() {
+  if (sweepTimer !== null) {
+    clearInterval(sweepTimer);
+    sweepTimer = null;
+  }
+}
+
+function ensureSweepTimer() {
+  if (sweepTimer !== null || typeof setInterval !== "function") return;
+  sweepTimer = setInterval(() => {
+    sweepExpiredWindows(Date.now());
+  }, SWEEP_INTERVAL_MS);
+  if (typeof sweepTimer.unref === "function") {
+    sweepTimer.unref();
+  }
+}
+
+/**
+ * Remove expired timestamps from all tracked keys and delete any key whose
+ * window is now empty.
+ *
+ * @param {number} [now]  Current timestamp (injectable for tests)
+ * @returns {number}      Number of evicted keys
+ */
+export function sweepExpiredWindows(now = Date.now()) {
+  let evicted = 0;
+
+  for (const [key, entry] of windows) {
+    const windowStart = now - entry.windowMs;
+    const valid = entry.timestamps.filter((t) => t > windowStart);
+
+    if (valid.length === 0) {
+      windows.delete(key);
+      evicted += 1;
+    } else if (valid.length !== entry.timestamps.length) {
+      entry.timestamps = valid;
+    }
+  }
+
+  lastSweepAt = now;
+
+  if (windows.size === 0) {
+    stopSweepTimer();
+  }
+
+  return evicted;
+}
 
 /**
  * @param {string} key       Unique identifier for this client + route combination
@@ -17,14 +70,29 @@ const windows = new Map();
  * @returns {{ allowed: boolean, limit: number, remaining: number, resetAt: number, retryAfter?: number }}
  */
 export function slidingWindowRateLimit(key, { limit = 60, windowMs = 60_000, now = Date.now() } = {}) {
+  if (lastSweepAt === null) {
+    lastSweepAt = now;
+  } else if (now - lastSweepAt >= SWEEP_INTERVAL_MS) {
+    sweepExpiredWindows(now);
+  }
+
   const windowStart = now - windowMs;
 
-  const timestamps = windows.get(key) ?? [];
+  const entry = windows.get(key);
+  const timestamps = entry ? entry.timestamps : [];
   const valid = timestamps.filter((t) => t > windowStart);
 
   if (valid.length >= limit) {
+    if (valid.length === 0) {
+      windows.delete(key);
+      if (windows.size === 0) {
+        stopSweepTimer();
+      }
+    } else {
+      windows.set(key, { timestamps: valid, windowMs });
+    }
     // Next slot opens when the oldest timestamp in the window expires
-    const resetAt = valid[0] + windowMs;
+    const resetAt = valid.length > 0 ? valid[0] + windowMs : now + windowMs;
     return {
       allowed: false,
       limit,
@@ -35,7 +103,8 @@ export function slidingWindowRateLimit(key, { limit = 60, windowMs = 60_000, now
   }
 
   valid.push(now);
-  windows.set(key, valid);
+  windows.set(key, { timestamps: valid, windowMs });
+  ensureSweepTimer();
 
   return {
     allowed: true,
@@ -45,6 +114,12 @@ export function slidingWindowRateLimit(key, { limit = 60, windowMs = 60_000, now
   };
 }
 
+export function getSlidingWindowSize() {
+  return windows.size;
+}
+
 export function resetSlidingWindows() {
   windows.clear();
+  lastSweepAt = null;
+  stopSweepTimer();
 }

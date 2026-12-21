@@ -1,14 +1,38 @@
 export const EMAIL_RETRY_DELAYS_MS = Object.freeze([60_000, 300_000, 900_000]);
 
+export const HEADER_FIELDS = Object.freeze(new Set([
+  'to',
+  'from',
+  'cc',
+  'bcc',
+  'replyto',
+  'reply_to',
+  'reply-to',
+  'subject',
+  'name',
+  'sender',
+  'recipient',
+  'inreplyto',
+  'in_reply_to',
+  'in-reply-to',
+  'references',
+]));
+
+const HEADER_CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
+const BODY_CONTROL_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
+
 export function isValidRecipient(email) {
   return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
 export function sanitizeEmailPayload(payload = {}) {
-  return Object.fromEntries(Object.entries(payload).map(([key, value]) => [
-    key,
-    typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 10_000) : value,
-  ]));
+  return Object.fromEntries(Object.entries(payload || {}).map(([key, value]) => {
+    if (typeof value !== 'string') return [key, value];
+    const pattern = HEADER_FIELDS.has(key.toLowerCase())
+      ? HEADER_CONTROL_CHARS
+      : BODY_CONTROL_CHARS;
+    return [key, value.replace(pattern, '').slice(0, 10_000)];
+  }));
 }
 
 /** Small process-local queue for workers and local development. Production uses the Mongo outbox. */
