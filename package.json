@@ -20,6 +20,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc -p jsconfig.json --noEmit",
     "test": "vitest",
     "test:unit": "vitest run --config vitest.config.js",
     "test:unit:backend": "node --test tests/backend/*.test.mjs",
@@ -115,5 +116,9 @@
     "axios": "^1.16.1",
     "bn.js": "^5.2.3",
     "cookie": "^0.7.0"
+  },
+  "engines": {
+    "node": ">=20.9.0",
+    "npm": ">=10"
   }
 }
