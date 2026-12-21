@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { QueryProvider } from "@/providers/QueryProvider";
 import { WalletProvider } from "@/providers/WalletProvider";
 import { ToastProvider } from "@/providers/ToastProvider";
 import { CartProvider } from "@/providers/CartProvider";
@@ -25,11 +26,12 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   title: "ScholarMarket - Decentralized Educational Materials Sharing",
-  description: "Share and monetize your educational materials on the blockchain with ScholarMarket",
+  description:
+    "Share and monetize your educational materials on the blockchain with ScholarMarket",
   icons: {
-    icon: "/logo.png",              // general favicon
-    shortcut: "/logo.png",          // legacy shortcut icon
-    apple: "/logo.png"     // optional iOS icon (place in public/ if used)
+    icon: "/logo.png", // general favicon
+    shortcut: "/logo.png", // legacy shortcut icon
+    apple: "/logo.png", // optional iOS icon (place in public/ if used)
   },
 };
 
@@ -65,21 +67,23 @@ export default async function RootLayout({ children }) {
         </a>
         <RouteFocusManager />
         <ReducedMotionProvider>
-          <WalletProvider>
-            <ToastProvider>
-              <SessionExpiredModal />
-              <CartProvider>
-                <ComparisonProvider>
-                  <TransactionProvider>
-                    {children}
-                    <CartDrawer />
-                    <CompareTray />
-                    <ComparisonMatrix />
-                  </TransactionProvider>
-                </ComparisonProvider>
-              </CartProvider>
-            </ToastProvider>
-          </WalletProvider>
+          <QueryProvider>
+            <WalletProvider>
+              <ToastProvider>
+                <SessionExpiredModal />
+                <CartProvider>
+                  <ComparisonProvider>
+                    <TransactionProvider>
+                      {children}
+                      <CartDrawer />
+                      <CompareTray />
+                      <ComparisonMatrix />
+                    </TransactionProvider>
+                  </ComparisonProvider>
+                </CartProvider>
+              </ToastProvider>
+            </WalletProvider>
+          </QueryProvider>
         </ReducedMotionProvider>
       </body>
     </html>
