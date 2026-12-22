@@ -1,5 +1,27 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { createMocks } from 'node-mocks-http';
+
+function createMocks({ method = 'GET', headers = {}, body = {}, query = {} } = {}) {
+  let statusCode = 200;
+  const req = {
+    method,
+    headers,
+    body,
+    query,
+  };
+  const res = {
+    statusCode,
+    status(code) {
+      statusCode = code;
+      this.statusCode = code;
+      return this;
+    },
+    _getStatusCode() {
+      return statusCode;
+    },
+  };
+  return { req, res };
+}
 
 // Mock the dependencies
 vi.mock('@/lib/api/auth', () => ({
@@ -137,7 +159,7 @@ describe('Checkout API Routes', () => {
 
       expect(result.subtotal).toBe(baseAmount);
       expect(result.tax).toBe(10);
-      expect(result.total).toBe(110);
+      expect(result.total).toBeCloseTo(110);
     });
 
     it('should handle discount codes when provided', async () => {

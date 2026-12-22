@@ -26,11 +26,11 @@ ScholarMarket uses a multi-layered testing approach:
 
 | Layer | Tool | Config | Location |
 |-------|------|--------|----------|
-| Unit/Component | Vitest | `vitest.config.mjs` | `src/**/*.test.*`, `test/integration/**` |
-| Database | mongodb-memory-server | vitest config | Integration tests in `test/` |
+| Unit/Component | Vitest | `vitest.config.mjs` | `src/**/*.test.*`, `tests/integration/**`, `tests/unit/**/*.test.js` |
+| Database | mongodb-memory-server | vitest config | Integration tests in `tests/` |
 | API Mocking | Mock Service Worker (MSW) | vitest config | Shared across test suites |
-| Visual Regression | Playwright | `playwright.config.js` | `test/visual/` |
-| Backend (Node) | Node.js test runner | — | `tests/backend/` (run via `npm run test:backend`) |
+| Visual Regression | Playwright | `playwright.config.js` | `tests/visual/` |
+| Backend (Node) | Node.js test runner | — | `tests/unit/*.test.mjs` (run via `npm run test:backend`) |
 | Accessibility | jest-axe | vitest config | Integrated in component tests |
 
 ## Setup and Installation
@@ -106,10 +106,10 @@ npm run test:visual
 npm run test:visual:debug
 
 # Run tests headed (see browser window)
-npx playwright test test/visual --headed
+npx playwright test tests/visual --headed
 
 # Run specific browser
-npx playwright test test/visual --project=chromium
+npx playwright test tests/visual --project=chromium
 ```
 
 Available browsers:
@@ -131,7 +131,7 @@ npm run test:backend
 
 #### Property-based sanitiser tests
 
-`tests/backend/validation.property.test.mjs` uses [fast-check](https://fast-check.dev/)
+`tests/unit/validation.property.test.mjs` uses [fast-check](https://fast-check.dev/)
 to generate random inputs for `sanitizeString` (both `validation.js` and `auth.js`),
 `normalizeStringList` and `sanitizeObject`. It runs as part of `npm run test:backend`.
 
@@ -139,9 +139,9 @@ Each run uses a random seed. When a property fails, the seed and shrink path are
 printed; replay the exact case with:
 
 ```bash
-FC_SEED=<seed> node --test tests/backend/validation.property.test.mjs
+FC_SEED=<seed> node --test tests/unit/validation.property.test.mjs
 # Optional: more cases per property
-FC_NUM_RUNS=5000 node --test tests/backend/validation.property.test.mjs
+FC_NUM_RUNS=5000 node --test tests/unit/validation.property.test.mjs
 ```
 
 Tests marked `todo` describe properties the sanitisers do not meet yet (for example,
@@ -151,7 +151,7 @@ the sanitiser is fixed so the property guards against regressions.
 
 ## Test Types
 
-### 1. MongoDB Integration Tests (`test/integration/mongodb.integration.test.js`)
+### 1. MongoDB Integration Tests (`tests/integration/mongodb.integration.test.js`)
 
 Tests real MongoDB operations using an in-memory database instance.
 
@@ -190,7 +190,7 @@ describe('MongoDB Integration Tests', () => {
 - Schema Validation
 - Data Cleanup and Isolation
 
-### 2. Pinata API Mocking Tests (`test/integration/pinata-mocking.test.js`)
+### 2. Pinata API Mocking Tests (`tests/integration/pinata-mocking.test.js`)
 
 Tests Pinata IPFS integration without making real network requests using MSW.
 
@@ -230,7 +230,7 @@ it('should mock successful file upload to Pinata', async () => {
 - Error Handling (timeouts, malformed responses)
 - Integration with Application Code (retry logic)
 
-### 3. Upload API Tests (`test/integration/upload-api.test.js`)
+### 3. Upload API Tests (`tests/integration/upload-api.test.js`)
 
 Tests the complete upload workflow with Pinata mocking.
 
@@ -284,7 +284,7 @@ it('should render connect button in idle state', () => {
 - `Modal.test.jsx` - Modal accessibility and interactions
 - `ThemeToggle.test.jsx` - Theme switching functionality
 
-### 5. Visual Regression Tests (`test/visual/`)
+### 5. Visual Regression Tests (`tests/visual/`)
 
 Playwright-based visual regression testing for pixel-perfect UI consistency.
 

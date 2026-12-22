@@ -4,7 +4,7 @@ import {
   installFailingStorage,
   installMatchMedia,
   resetLocalStorage,
-} from '../../../test/helpers/hookTestHelpers';
+} from '../../../tests/helpers/hookTestHelpers';
 import { useThemePreference } from '../useThemePreference';
 
 const STORAGE_KEY = 'scholarmarket-theme';

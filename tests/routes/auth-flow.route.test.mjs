@@ -23,7 +23,7 @@ import {
 import { register } from "node:module";
 
 try {
-  register("../../test/alias-loader.mjs", import.meta.url);
+  register("../alias-loader.mjs", import.meta.url);
 } catch {}
 
 let mongo;

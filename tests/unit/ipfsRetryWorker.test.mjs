@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, before, after, beforeEach, afterEach, mock } from "node:test";
 import { register } from "node:module";
 
-try { register("../../test/alias-loader.mjs", import.meta.url); } catch {}
+try { register("../alias-loader.mjs", import.meta.url); } catch {}
 
 process.env.MONGODB_URI ||= "mongodb://127.0.0.1:1/unused";
 // auditLog() writes to audit_logs through getDb(); hand it a no-op client so nothing connects.

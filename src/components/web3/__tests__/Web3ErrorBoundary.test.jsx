@@ -7,7 +7,7 @@ import Web3TransactionFallback, { deriveWeb3Guidance } from "../Web3TransactionF
 expect.extend(toHaveNoViolations);
 
 // ── Sentry mock ───────────────────────────────────────────────────────────────
-// The alias @sentry/nextjs is mapped to test/mocks/sentry-nextjs.js in
+// The alias @sentry/nextjs is mapped to tests/mocks/sentry-nextjs.js in
 // vitest.config.mjs.  We spy on captureException to assert that the boundary
 // reports errors to Sentry.
 vi.mock("@sentry/nextjs", async () => {

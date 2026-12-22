@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { withFakeTimers } from '../../../test/helpers/hookTestHelpers';
+import { withFakeTimers } from '../../../tests/helpers/hookTestHelpers';
 import { ToastProvider, useToast } from '../ToastProvider';
 
 vi.mock('framer-motion', () => ({

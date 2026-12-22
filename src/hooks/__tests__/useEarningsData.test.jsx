@@ -3,7 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse, delay } from "msw";
 import { setupServer } from "msw/node";
 import useEarningsData from "../useEarningsData";
-import { earningsFixture } from "../../../test/fixtures/earnings";
+import { earningsFixture } from "../../../tests/fixtures/earnings";
 const requests = [];
 const server = setupServer(http.get("*/api/creator/analytics", ({ request }) => {
   requests.push(new URL(request.url));

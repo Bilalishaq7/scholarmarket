@@ -5,7 +5,7 @@ on:
     paths:
       - "src/app/api/**"
       - "src/lib/**"
-      - "test/**"
+      - "tests/**"
       - "docs/openapi.yaml"
       - "scripts/check-openapi-coverage.mjs"
       - "package.json"
@@ -21,7 +21,7 @@ on:
     paths:
       - "src/app/api/**"
       - "src/lib/**"
-      - "test/**"
+      - "tests/**"
       - "docs/openapi.yaml"
       - "scripts/check-openapi-coverage.mjs"
       - "package.json"

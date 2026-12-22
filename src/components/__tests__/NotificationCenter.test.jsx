@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { resetLocalStorage } from '../../../test/helpers/hookTestHelpers';
+import { resetLocalStorage } from '../../../tests/helpers/hookTestHelpers';
 import NotificationCenter from '../notifications/NotificationCenter';
 
 const STORAGE_KEY = 'scholarmarket_notifications';

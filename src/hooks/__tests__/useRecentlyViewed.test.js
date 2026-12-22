@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   installFailingStorage,
   resetLocalStorage,
-} from '../../../test/helpers/hookTestHelpers';
+} from '../../../tests/helpers/hookTestHelpers';
 import { trackRecentlyViewed, useRecentlyViewed } from '../useRecentlyViewed';
 
 const STORAGE_KEY = 'scholarmarket.recentlyViewed';

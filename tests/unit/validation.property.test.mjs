@@ -4,7 +4,7 @@
 // failure the seed (and fast-check's shrink path) is printed so the exact case
 // can be replayed:
 //
-//   FC_SEED=<seed> node --test tests/backend/validation.property.test.mjs
+//   FC_SEED=<seed> node --test tests/unit/validation.property.test.mjs
 //
 // FC_NUM_RUNS overrides the number of generated cases per property.
 //
@@ -43,7 +43,7 @@ function checkProperty(t, property, { numRuns = NUM_RUNS, describeFailure } = {}
   const lines = [
     `fast-check seed: ${details.seed}` +
       (details.counterexamplePath ? ` (path: ${details.counterexamplePath})` : ""),
-    `reproduce with: FC_SEED=${details.seed} node --test tests/backend/validation.property.test.mjs`,
+    `reproduce with: FC_SEED=${details.seed} node --test tests/unit/validation.property.test.mjs`,
   ];
   if (describeFailure && details.counterexample) {
     lines.push(...describeFailure(...details.counterexample));

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   installFailingStorage,
   resetLocalStorage,
-} from '../../../test/helpers/hookTestHelpers';
+} from '../../../tests/helpers/hookTestHelpers';
 import { useNotifications } from '../useNotifications';
 
 const STORAGE_KEY = 'scholarmarket_notifications';

@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { describe, it, before, after, beforeEach, afterEach } from "node:test";
 import { register } from "node:module";
 try {
-  register("../../test/alias-loader.mjs", import.meta.url);
+  register("../alias-loader.mjs", import.meta.url);
 } catch {}
 
 import { setupServer } from "msw/node";

@@ -209,7 +209,7 @@ export function useCheckout({
       receipt?.transactionHash
         ? getExplorerTxUrl(receipt.transactionHash)
         : activeTransaction.explorerUrl,
-    [activeTransaction.explorerUrl, receipt?.transactionHash]
+    [activeTransaction.explorerUrl, receipt]
   );
 
   const resetCheckout = useCallback(() => {

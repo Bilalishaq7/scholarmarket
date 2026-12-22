@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, act, renderHook } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { comparisonMaterials } from "../../../test/fixtures/index.js";
+import { comparisonMaterials } from "../../../tests/fixtures/index.js";
 
 const toastShow = vi.hoisted(() => vi.fn());
 

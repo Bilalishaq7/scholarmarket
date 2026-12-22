@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse, delay } from "msw";
 import { setupServer } from "msw/node";
-import { earningsFixture } from "../../../test/fixtures/earnings";
+import { earningsFixture } from "../../../tests/fixtures/earnings";
 vi.mock("next/script", () => ({ default: function Script({ onReady }) {
   React.useEffect(() => { onReady(); }, [onReady]);
   return null;

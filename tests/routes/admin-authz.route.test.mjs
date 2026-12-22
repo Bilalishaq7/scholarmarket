@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { register } from "node:module";
 
 try {
-  register("../../test/alias-loader.mjs", import.meta.url);
+  register("../alias-loader.mjs", import.meta.url);
 } catch {}
 
 const __filename = fileURLToPath(import.meta.url);

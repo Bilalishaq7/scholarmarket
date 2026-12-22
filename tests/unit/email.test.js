@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Tests for email senders in src/lib/email/:
  *   - adminReport.js (sendWeeklyAdminReport)
